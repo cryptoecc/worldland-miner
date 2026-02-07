@@ -2,6 +2,8 @@
 
 **One-Click Mining for WorldLand Seoul Mainnet (ECCPoW)**
 
+> 🇰🇷 **한국어 가이드**: [README_KO.md](README_KO.md) — 비개발자도 쉽게 따라할 수 있는 한국어 가이드
+
 Download, extract, and start mining in under a minute. No technical knowledge required.
 
 ---
