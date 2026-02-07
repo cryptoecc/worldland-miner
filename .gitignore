@@ -1,0 +1,10 @@
+# Binary
+worldland.exe
+
+# Windows temp
+*.log
+*.tmp
+
+# OS
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,729 @@
+<html>
+  <head>
+    <title>WorldLand Miner 1.1.3</title>
+    <HTA:APPLICATION
+      ID="WorldLandMiner"
+      APPLICATIONNAME="WorldLand Miner"
+      BORDER="thin"
+      BORDERSTYLE="normal"
+      INNERBORDER="no"
+      MAXIMIZEBUTTON="no"
+      SCROLL="no"
+      SINGLEINSTANCE="yes"
+      WINDOWSTATE="normal"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: Segoe UI, Tahoma, sans-serif;
+        background: #0a0a0a;
+        color: #d4d4d4;
+        width: 480px;
+        height: 680px;
+        overflow: hidden;
+      }
+      .header {
+        background: #b91c1c;
+        padding: 16px;
+        text-align: center;
+        border-bottom: 2px solid #dc2626;
+      }
+      .header h1 {
+        color: #fff;
+        font-size: 20px;
+        letter-spacing: 1px;
+      }
+      .header .ver {
+        color: #fecaca;
+        font-size: 11px;
+        margin-top: 2px;
+      }
+
+      .panel {
+        background: #141414;
+        border: 1px solid #2a2a2a;
+        margin: 10px 14px;
+        padding: 10px 12px;
+      }
+      .row {
+        padding: 4px 0;
+        border-bottom: 1px solid #1f1f1f;
+        overflow: hidden;
+      }
+      .row-last {
+        border-bottom: none;
+      }
+      .lbl {
+        float: left;
+        color: #737373;
+        font-size: 12px;
+        width: 90px;
+      }
+      .val {
+        float: right;
+        color: #e5e5e5;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .val-on {
+        color: #4ade80;
+      }
+      .val-off {
+        color: #ef4444;
+      }
+
+      .wallet-box {
+        background: #1a0a0a;
+        border: 1px solid #3b1515;
+        margin: 0 14px;
+        padding: 8px 12px;
+        text-align: center;
+      }
+      .wallet-label {
+        color: #737373;
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      .wallet-addr {
+        color: #ef4444;
+        font-size: 11px;
+        font-family: Consolas, monospace;
+        margin-top: 3px;
+        word-break: break-all;
+      }
+
+      .btns {
+        margin: 8px 14px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 10px 6px;
+        border: none;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: Segoe UI, sans-serif;
+        color: #fff;
+        text-align: center;
+      }
+      .btn-full {
+        width: 100%;
+        margin-bottom: 6px;
+      }
+      .btn-half {
+        width: 48%;
+      }
+      .btn-left {
+        margin-right: 2%;
+      }
+      .btn-start {
+        background: #b91c1c;
+      }
+      .btn-stop {
+        background: #1c1c1c;
+        border: 1px solid #404040;
+        color: #d4d4d4;
+      }
+      .btn-refresh {
+        background: #1c1c1c;
+        border: 1px solid #404040;
+        color: #d4d4d4;
+      }
+      .btn-setup {
+        background: #7f1d1d;
+      }
+      .btn-folder {
+        background: #1c1c1c;
+        border: 1px solid #404040;
+        color: #d4d4d4;
+      }
+
+      .log-box {
+        background: #0d0d0d;
+        border: 1px solid #1a1a1a;
+        margin: 8px 14px;
+        padding: 6px 8px;
+        height: 90px;
+        overflow-y: auto;
+        font-family: Consolas, monospace;
+        font-size: 10px;
+        color: #525252;
+      }
+      .footer {
+        text-align: center;
+        color: #404040;
+        font-size: 10px;
+        padding: 4px;
+      }
+
+      .setup-overlay {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(10, 10, 10, 0.97);
+        z-index: 100;
+        text-align: center;
+        padding-top: 60px;
+      }
+      .setup-overlay h2 {
+        color: #ef4444;
+        font-size: 18px;
+        margin-bottom: 20px;
+      }
+      .setup-overlay .sbtn {
+        display: block;
+        width: 300px;
+        margin: 10px auto;
+        padding: 14px;
+        border: none;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        color: #fff;
+        font-family: Segoe UI, sans-serif;
+      }
+      .setup-overlay input {
+        width: 300px;
+        padding: 10px;
+        font-size: 13px;
+        font-family: Consolas, monospace;
+        border: 1px solid #3b1515;
+        background: #141414;
+        color: #fff;
+        margin: 10px auto;
+        display: none;
+        text-align: center;
+      }
+      .setup-overlay .status-text {
+        color: #737373;
+        font-size: 12px;
+        margin-top: 16px;
+        padding: 0 40px;
+      }
+    </style>
+    <script language="VBScript">
+          Dim shell, fso, wmi, appDir, wlExe, walletFile, pwFile, timerID, uptimeID
+          Dim miningStartTime, wasMining
+
+          Sub Window_OnLoad()
+              Set shell = CreateObject("WScript.Shell")
+              Set fso = CreateObject("Scripting.FileSystemObject")
+              Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+
+              appDir = Replace(document.location.pathname, "/", "\")
+              If Left(appDir, 1) = "\" Then appDir = Mid(appDir, 2)
+              appDir = fso.GetParentFolderName(appDir) & "\"
+
+              wlExe = appDir & "worldland.exe"
+              walletFile = appDir & "wallet-address.txt"
+              pwFile = appDir & "password.txt"
+              miningStartTime = Now
+              wasMining = False
+
+              window.resizeTo 500, 720
+
+              If Not fso.FileExists(walletFile) Then
+                  ShowSetup
+              Else
+                  LoadWallet
+                  CheckStatus
+                  timerID = window.setInterval("CheckStatus", 8000)
+                  uptimeID = window.setInterval("UpdateUptime", 1000)
+              End If
+          End Sub
+
+          Sub LoadWallet()
+              If fso.FileExists(walletFile) Then
+                  Dim f
+                  Set f = fso.OpenTextFile(walletFile, 1)
+                  document.getElementById("walletAddr").innerText = Trim(f.ReadLine())
+                  f.Close
+              End If
+          End Sub
+
+          Function IsRunning()
+              Dim procs
+              Set procs = wmi.ExecQuery("SELECT Name FROM Win32_Process WHERE Name='worldland.exe'")
+              IsRunning = (procs.Count > 0)
+          End Function
+
+          Sub UpdateUptime()
+              If wasMining Then
+                  Dim elapsed, hrs, mins, secs, totalSecs
+                  totalSecs = DateDiff("s", miningStartTime, Now)
+                  hrs = Int(totalSecs / 3600)
+                  mins = Int((totalSecs Mod 3600) / 60)
+                  secs = totalSecs Mod 60
+                  Dim timeStr
+                  If hrs > 0 Then
+                      timeStr = hrs & "h " & mins & "m " & secs & "s"
+                  ElseIf mins > 0 Then
+                      timeStr = mins & "m " & secs & "s"
+                  Else
+                      timeStr = secs & "s"
+                  End If
+                  document.getElementById("uptimeVal").innerText = timeStr
+              Else
+                  document.getElementById("uptimeVal").innerText = "-"
+              End If
+          End Sub
+
+          Sub CheckStatus()
+              Dim running
+              running = IsRunning()
+
+              If running Then
+                  If Not wasMining Then
+                      miningStartTime = Now
+                      wasMining = True
+                  End If
+                  document.getElementById("miningVal").innerText = "ACTIVE"
+                  document.getElementById("miningVal").className = "val val-on"
+                  document.getElementById("nodeVal").innerText = "Running"
+                  document.getElementById("nodeVal").className = "val val-on"
+                  QueryRPC
+              Else
+                  wasMining = False
+                  document.getElementById("miningVal").innerText = "STOPPED"
+                  document.getElementById("miningVal").className = "val val-off"
+                  document.getElementById("nodeVal").innerText = "Stopped"
+                  document.getElementById("nodeVal").className = "val val-off"
+                  document.getElementById("blockVal").innerText = "-"
+                  document.getElementById("peerVal").innerText = "-"
+                  document.getElementById("hashVal").innerText = "-"
+                  document.getElementById("balVal").innerText = "-"
+                  document.getElementById("uptimeVal").innerText = "-"
+              End If
+
+              document.getElementById("netVal").innerText = "Seoul (103)"
+          End Sub
+
+          Sub QueryRPC()
+            On Error Resume Next
+            Dim resp
+
+            resp = RpcCall("{""jsonrpc"":""2.0"",""method"":""eth_blockNumber"",""params"":[],""id"":1}")
+            If Len(resp) > 0 Then
+                document.getElementById("blockVal").innerText = "#" & ParseHexResult(resp)
+            End If
+
+            resp = RpcCall("{""jsonrpc"":""2.0"",""method"":""net_peerCount"",""params"":[],""id"":2}")
+            If Len(resp) > 0 Then
+                document.getElementById("peerVal").innerText = ParseHexResult(resp)
+            End If
+
+            resp = RpcCall("{""jsonrpc"":""2.0"",""method"":""eth_hashrate"",""params"":[],""id"":3}")
+            If Len(resp) > 0 Then
+                document.getElementById("hashVal").innerText = ParseHexResult(resp) & " H/s"
+            End If
+
+            If fso.FileExists(walletFile) Then
+                Dim f, addr
+                Set f = fso.OpenTextFile(walletFile, 1)
+                addr = Trim(f.ReadLine())
+                f.Close
+
+                ' Try Public RPC first
+                resp = PublicRpcCall("{""jsonrpc"":""2.0"",""method"":""eth_getBalance"",""params"":[""" & addr & """,""latest""],""id"":4}")
+
+                ' If Public RPC fails (empty response), use Local RPC as fallback
+                If Len(resp) = 0 Or InStr(resp, "error") > 0 Then
+                    LogMsg "Public RPC failed, trying local..."
+                    resp = RpcCall("{""jsonrpc"":""2.0"",""method"":""eth_getBalance"",""params"":[""" & addr & """,""latest""],""id"":4}")
+                End If
+
+                If Len(resp) > 0 Then
+                    document.getElementById("balVal").innerText = ParseHexBalance(resp) & " WL"
+                Else
+                    document.getElementById("balVal").innerText = "Error"
+                End If
+            End If
+
+            On Error GoTo 0
+        End Sub
+
+        Function RpcCall(body)
+          On Error Resume Next
+          RpcCall = ""
+          Dim tmpFile, tmpOut
+          tmpFile = shell.ExpandEnvironmentStrings("%TEMP%") & "\wl_rpc_req.json"
+          tmpOut = shell.ExpandEnvironmentStrings("%TEMP%") & "\wl_rpc_resp.txt"
+          Dim f
+          Set f = fso.CreateTextFile(tmpFile, True)
+          f.Write body
+          f.Close
+          shell.Run "cmd /c curl.exe -s -X POST -H ""Content-Type: application/json"" -d @""" & tmpFile & """ http://127.0.0.1:8545 > """ & tmpOut & """", 0, True
+          If fso.FileExists(tmpOut) Then
+              Set f = fso.OpenTextFile(tmpOut, 1)
+              If Not f.AtEndOfStream Then
+                  RpcCall = f.ReadAll()
+              End If
+              f.Close
+          End If
+          On Error GoTo 0
+      End Function
+
+          Function PublicRpcCall(body)
+              On Error Resume Next
+              PublicRpcCall = ""
+              Dim tmpFile, tmpOut, tmpErr
+              tmpFile = shell.ExpandEnvironmentStrings("%TEMP%") & "\wl_pub_req.json"
+              tmpOut = shell.ExpandEnvironmentStrings("%TEMP%") & "\wl_pub_resp.txt"
+              tmpErr = shell.ExpandEnvironmentStrings("%TEMP%") & "\wl_pub_err.txt"
+              Dim f
+              Set f = fso.CreateTextFile(tmpFile, True)
+              f.Write body
+              f.Close
+              ' Run curl with error logging to tmpErr
+              shell.Run "cmd /c curl.exe -v -s -k -X POST -H ""Content-Type: application/json"" -d @""" & tmpFile & """ https://seoul.worldland.foundation/ > """ & tmpOut & """ 2> """ & tmpErr & """", 0, True
+
+              If fso.FileExists(tmpOut) Then
+                  Set f = fso.GetFile(tmpOut)
+                  If f.Size > 0 Then
+                      Set f = fso.OpenTextFile(tmpOut, 1)
+                      If Not f.AtEndOfStream Then
+                          PublicRpcCall = f.ReadAll()
+                      End If
+                      f.Close
+                  Else
+                       ' If output is empty, check error log
+                       If fso.FileExists(tmpErr) Then
+                           Set f = fso.OpenTextFile(tmpErr, 1)
+                           If Not f.AtEndOfStream Then
+                               LogMsg "RPC Error: " & Left(f.ReadAll(), 100)
+                           End If
+                           f.Close
+                       End If
+                  End If
+              End If
+              On Error GoTo 0
+          End Function
+
+          Function ParseHexResult(jsonStr)
+              Dim pos1, pos2, hexVal
+              pos1 = InStr(jsonStr, """result"":""0x")
+              If pos1 > 0 Then
+                  pos1 = pos1 + 12
+                  pos2 = InStr(pos1, jsonStr, """")
+                  hexVal = Mid(jsonStr, pos1, pos2 - pos1)
+                  If Len(hexVal) = 0 Then
+                      ParseHexResult = "0"
+                  ElseIf Len(hexVal) > 7 Then
+                      ParseHexResult = hexVal
+                  Else
+                      ParseHexResult = CLng("&H" & hexVal)
+                  End If
+              Else
+                  ParseHexResult = "-"
+              End If
+          End Function
+
+          Function HexToDbl(hexStr)
+              Dim result, i, c, v
+              result = CDbl(0)
+              For i = 1 To Len(hexStr)
+                  c = UCase(Mid(hexStr, i, 1))
+                  If c >= "0" And c <= "9" Then
+                      v = Asc(c) - 48
+                  ElseIf c >= "A" And c <= "F" Then
+                      v = Asc(c) - 55
+                  Else
+                      v = 0
+                  End If
+                  result = result * 16 + CDbl(v)
+              Next
+              HexToDbl = result
+          End Function
+
+          Function ParseHexBalance(jsonStr)
+              Dim pos1, pos2, hexVal
+              pos1 = InStr(jsonStr, """result"":""0x")
+              If pos1 > 0 Then
+                  pos1 = pos1 + 12
+                  pos2 = InStr(pos1, jsonStr, """")
+                  hexVal = Mid(jsonStr, pos1, pos2 - pos1)
+                  If Len(hexVal) = 0 Or hexVal = "0" Then
+                      ParseHexBalance = "0"
+                  Else
+                      Dim weiVal, wlVal
+                      weiVal = HexToDbl(hexVal)
+                      wlVal = Int(weiVal / CDbl("1e18"))
+                      If wlVal > 0 Then
+                          ParseHexBalance = CStr(wlVal)
+                      Else
+                          Dim fracVal
+                          fracVal = weiVal / CDbl("1e18")
+                          If fracVal > 0.0001 Then
+                              ParseHexBalance = FormatNumber(fracVal, 4)
+                          Else
+                              ParseHexBalance = "0"
+                          End If
+                      End If
+                  End If
+              Else
+                  ParseHexBalance = "0"
+              End If
+          End Function
+
+          Sub StartMining()
+              If IsRunning() Then
+                  LogMsg "Miner is already running."
+                  Exit Sub
+              End If
+              If Not fso.FileExists(walletFile) Then
+                  ShowSetup
+                  Exit Sub
+              End If
+              Dim f, addr
+              Set f = fso.OpenTextFile(walletFile, 1)
+              addr = Trim(f.ReadLine())
+              f.Close
+
+              Dim bootnodes
+              bootnodes = "enode://551bb6345ee3ffac9ea202f01043de80d1481bc56e717ce521452f98b26d6aa00a817518c33ceea8b0b07deef9752acae4fcd284599cfbba73d80e94ba8d0278@3.39.197.118:30303" & _
+                  ",enode://a8ddef19f8acd62e22e26f2a0b79afa8704a750fd415bfc0b5352a173ef392a9b043983296ee57862fe5091822584484b7ce2e8d7179280297a9d3e2236665e1@34.47.103.170:30303" & _
+                  ",enode://29edb4c62ce2d3f9f6adf403835a64311e1d28b355e10166c95677acb685a2a1673abc798dc0a3ac3d93f506c29810be706b33a7969a69f59e7f0c81144f7d42@34.22.66.127:30303" & _
+                  ",enode://89d5457f55c596253c8c5679ba3fa8b15109073cf9b25de0fb5630a1c8eaee8b3fecf0adfc79ba0f7cb8dd9c59706d33cc7688598e9c324b163b8494b781506d@18.141.201.245:30303" & _
+                  ",enode://4f83cbe244e3af619f1001e9190f45d7c251f5811a18ce6fd66be9dd5d6213e5977b7d69497b6fdef0181c87a6830198faef238d3510ce5187d6bd4bdaa8261a@13.200.114.1:30303" & _
+                  ",enode://21da5ff755a2413870ae4f81cc50fbc7d7dbaefe1d7ca76f8e365f3f214bfad02cd51d77e21759956ea8ea55156ee92ce60224b0fc763fa0412e68adc2e6dd49@13.209.255.10:30303"
+
+              shell.Run """" & wlExe & """ --mine --miner.threads 1 --miner.etherbase " & addr & " --http --http.api eth,net,web3,personal,miner,admin --allow-insecure-unlock --bootnodes " & bootnodes, 7, False
+              miningStartTime = Now
+              wasMining = True
+              LogMsg "Mining started with bootnodes! Wallet: " & addr
+              window.setTimeout "CheckStatus", 5000
+          End Sub
+
+          Sub StopMining()
+              If Not IsRunning() Then
+                  LogMsg "Miner is not running."
+                  Exit Sub
+              End If
+              On Error Resume Next
+              LogMsg "Stopping miner gracefully..."
+              ' Stop mining via RPC
+              RpcCall "{""jsonrpc"":""2.0"",""method"":""miner_stop"",""params"":[],""id"":1}"
+              ' Wait briefly for pending writes
+              shell.Run "cmd /c timeout /t 2 /nobreak >nul", 0, True
+              ' Graceful shutdown via taskkill (no /F)
+              shell.Run "taskkill /IM worldland.exe", 0, True
+              ' Fallback: force kill if still running after 3 seconds
+              shell.Run "cmd /c timeout /t 3 /nobreak >nul", 0, True
+              If IsRunning() Then
+                  shell.Run "taskkill /IM worldland.exe /F", 0, True
+                  LogMsg "Force stopped (process did not exit gracefully)."
+              End If
+              On Error GoTo 0
+              wasMining = False
+              LogMsg "Miner stopped."
+              window.setTimeout "CheckStatus", 1000
+          End Sub
+
+          Sub ShowSetup()
+              document.getElementById("setupOverlay").style.display = "block"
+          End Sub
+
+          Sub HideSetup()
+              document.getElementById("setupOverlay").style.display = "none"
+          End Sub
+
+          Sub SetupNewWallet()
+              document.getElementById("setupStatus").innerText = "Creating wallet... Please wait."
+              window.setTimeout "DoCreateWallet", 500
+          End Sub
+
+          Sub DoCreateWallet()
+              On Error Resume Next
+              Dim pw
+              pw = "WL" & Int(Rnd() * 90000 + 10000) & Int(Rnd() * 90000 + 10000)
+              Dim f
+              Set f = fso.CreateTextFile(pwFile, True)
+              f.Write pw
+              f.Close
+
+              Dim exec, output
+              Set exec = shell.Exec("""" & wlExe & """ account new --password """ & pwFile & """")
+              output = exec.StdOut.ReadAll() & exec.StdErr.ReadAll()
+
+              Dim addr
+              addr = ""
+              Set exec = shell.Exec("""" & wlExe & """ account list")
+              output = exec.StdOut.ReadAll()
+
+              Dim lines
+              lines = Split(output, vbNewLine)
+              Dim i
+              For i = 0 To UBound(lines)
+                  Dim p1, p2
+                  p1 = InStr(lines(i), "{")
+                  p2 = InStr(lines(i), "}")
+                  If p1 > 0 And p2 > p1 Then
+                      addr = "0x" & Mid(lines(i), p1 + 1, p2 - p1 - 1)
+                      Exit For
+                  End If
+              Next
+
+              If Len(addr) > 10 Then
+                  Set f = fso.CreateTextFile(walletFile, True)
+                  f.Write addr
+                  f.Close
+                  document.getElementById("setupStatus").innerText = "Wallet created: " & addr
+                  LogMsg "Wallet created: " & addr
+                  window.setTimeout "FinishSetup", 2000
+              Else
+                  document.getElementById("setupStatus").innerText = "Error creating wallet."
+                  LogMsg "ERROR: Could not create wallet"
+              End If
+              On Error GoTo 0
+          End Sub
+
+          Sub SetupExistingWallet()
+              Dim inp
+              Set inp = document.getElementById("addrInput")
+              If inp.style.display = "none" Then
+                  inp.style.display = "block"
+                  inp.focus
+                  document.getElementById("setupStatus").innerText = "Enter your wallet address above"
+              Else
+                  Dim addr
+                  addr = Trim(inp.value)
+                  If Len(addr) > 10 And Left(addr, 2) = "0x" Then
+                      Dim f
+                      Set f = fso.CreateTextFile(walletFile, True)
+                      f.Write addr
+                      f.Close
+                      LogMsg "Wallet saved: " & addr
+                      window.setTimeout "FinishSetup", 500
+                  Else
+                      document.getElementById("setupStatus").innerText = "Invalid address. Must start with 0x"
+                  End If
+              End If
+          End Sub
+
+          Sub FinishSetup()
+              HideSetup
+              LoadWallet
+              CheckStatus
+              timerID = window.setInterval("CheckStatus", 8000)
+              uptimeID = window.setInterval("UpdateUptime", 1000)
+          End Sub
+
+          Sub OpenFolder()
+              shell.Run "explorer.exe """ & appDir & """", 1, False
+          End Sub
+
+          Sub LogMsg(msg)
+              Dim lb
+              Set lb = document.getElementById("logBox")
+              lb.innerHTML = lb.innerHTML & "<span style='color:#ef4444'>&gt;</span> " & msg & "<br>"
+              lb.scrollTop = lb.scrollHeight
+          End Sub
+    </script>
+  </head>
+  <body>
+    <div class="setup-overlay" id="setupOverlay">
+      <h2>WorldLand Miner Setup</h2>
+      <input
+        type="text"
+        id="addrInput"
+        placeholder="0x..."
+        style="display: none"
+      />
+      <button class="sbtn" style="background: #b91c1c" onclick="SetupNewWallet">
+        Create NEW Wallet
+      </button>
+      <button
+        class="sbtn"
+        style="background: #292929; border: 1px solid #404040"
+        onclick="SetupExistingWallet"
+      >
+        Use EXISTING Wallet
+      </button>
+      <button
+        class="sbtn"
+        style="background: #171717; border: 1px solid #333"
+        onclick="HideSetup"
+      >
+        Cancel
+      </button>
+      <div class="status-text" id="setupStatus">
+        Choose an option to get started
+      </div>
+    </div>
+
+    <div class="header">
+      <h1>WorldLand Miner</h1>
+      <div class="ver">v1.1.3 - Seoul Mainnet (ECCPoW)</div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <span class="lbl">Mining</span
+        ><span class="val val-off" id="miningVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+      <div class="row">
+        <span class="lbl">Node</span><span class="val" id="nodeVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+      <div class="row">
+        <span class="lbl">Uptime</span><span class="val" id="uptimeVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+      <div class="row">
+        <span class="lbl">Block</span><span class="val" id="blockVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+      <div class="row">
+        <span class="lbl">Peers</span><span class="val" id="peerVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+      <div class="row">
+        <span class="lbl">Hashrate</span><span class="val" id="hashVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+      <div class="row">
+        <span class="lbl">Balance</span><span class="val" id="balVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+      <div class="row row-last">
+        <span class="lbl">Network</span><span class="val" id="netVal">-</span>
+        <div style="clear: both"></div>
+      </div>
+    </div>
+
+    <div class="wallet-box">
+      <div class="wallet-label">WALLET ADDRESS</div>
+      <div class="wallet-addr" id="walletAddr">No wallet configured</div>
+    </div>
+
+    <div class="btns">
+      <button class="btn btn-start btn-full" onclick="StartMining">
+        Start Mining
+      </button>
+      <button class="btn btn-stop btn-half btn-left" onclick="StopMining">
+        Stop Mining
+      </button>
+      <button class="btn btn-refresh btn-half" onclick="CheckStatus">
+        Refresh
+      </button>
+      <br /><br />
+      <button class="btn btn-setup btn-half btn-left" onclick="ShowSetup">
+        Setup
+      </button>
+      <button class="btn btn-folder btn-half" onclick="OpenFolder">
+        Open Folder
+      </button>
+    </div>
+
+    <div class="log-box" id="logBox"></div>
+
+    <div class="footer">WorldLand Foundation 2024</div>
+  </body>
+</html>
